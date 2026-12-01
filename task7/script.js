@@ -1,167 +1,218 @@
-const BATCH_SIZE = 10;
-const SCROLL_THRESHOLD = 200;
-const DEBOUNCE_DELAY = 300;
-const SHORT_QUERY_DELAY = 2000;
-const SHORT_QUERY_LENGTH = 5;
-const API_URL = 'https://jsonplaceholder.typicode.com/posts';
-
-const model = {
-    posts: [],
-    searchQuery: '',
-    isLoading: false,
-    allLoaded: false,
-    currentPage: 0
-};
-
-const getVisiblePosts = () => {
-    const query = model.searchQuery.toLowerCase().trim();
-    if (query === '') return model.posts;
-    return model.posts.filter((post) => post.title.toLowerCase().includes(query));
-};
-
-const fetchNextBatch = async () => {
-    const nextPage = model.currentPage + 1;
-    const url = `${API_URL}?_page=${nextPage}&_limit=${BATCH_SIZE}`;
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-        throw new Error('Сервер вернул статус ' + response.status);
+class PostsModel {
+    constructor() {
+        this.posts = [];
+        this.searchQuery = '';
+        this.isLoading = false;
+        this.allLoaded = false;
+        this.currentPage = 0;
     }
 
-    const data = await response.json();
-    return { data, page: nextPage };
-};
-
-const listEl = document.getElementById('postList');
-const loaderEl = document.getElementById('loader');
-const errorEl = document.getElementById('errorMessage');
-const endEl = document.getElementById('endMessage');
-const emptyEl = document.getElementById('emptyMessage');
-
-const createCard = (post) => {
-    const card = document.createElement('article');
-    card.className = 'post-card';
-
-    const user = document.createElement('span');
-    user.className = 'post-user';
-    user.textContent = 'Автор #' + post.userId;
-
-    const title = document.createElement('h2');
-    title.className = 'post-title';
-    title.textContent = post.title;
-
-    const text = document.createElement('p');
-    text.className = 'post-body';
-    text.textContent = post.body;
-
-    card.appendChild(user);
-    card.appendChild(title);
-    card.appendChild(text);
-    return card;
-};
-
-const renderPosts = (posts) => {
-    listEl.innerHTML = '';
-    posts.forEach((post) => {
-        listEl.appendChild(createCard(post));
-    });
-};
-
-const setVisibility = (el, on) => {
-    if (on) {
-        el.classList.add('visible');
-    } else {
-        el.classList.remove('visible');
+    getVisiblePosts() {
+        const query = this.searchQuery.toLowerCase().trim();
+        if (query === '') return this.posts;
+        return this.posts.filter((post) => post.title.toLowerCase().includes(query));
     }
-};
 
-const view = {
-    renderPosts,
-    showLoader: () => setVisibility(loaderEl, true),
-    hideLoader: () => setVisibility(loaderEl, false),
-    showError: () => setVisibility(errorEl, true),
-    hideError: () => setVisibility(errorEl, false),
-    showEnd: () => setVisibility(endEl, true),
-    showEmpty: (on) => setVisibility(emptyEl, on)
-};
+    appendPosts(newPosts) {
+        newPosts.forEach((post) => this.posts.push(post));
+    }
 
-let debounceTimer = null;
-const searchInput = document.getElementById('searchInput');
-const retryBtn = document.getElementById('retryBtn');
+    startLoading() {
+        this.isLoading = true;
+    }
 
-const needMore = () => {
-    if (model.isLoading || model.allLoaded) return false;
-    const remaining = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
-    return remaining <= SCROLL_THRESHOLD;
-};
+    finishLoading() {
+        this.isLoading = false;
+    }
 
-const refreshList = () => {
-    const visible = getVisiblePosts();
-    view.renderPosts(visible);
-    view.showEmpty(visible.length === 0 && model.posts.length > 0);
-};
+    advancePage() {
+        this.currentPage += 1;
+    }
 
-const loadMore = async () => {
-    if (model.isLoading || model.allLoaded) return;
+    markAllLoaded() {
+        this.allLoaded = true;
+    }
 
-    model.isLoading = true;
-    view.hideError();
-    view.showLoader();
+    setSearchQuery(value) {
+        this.searchQuery = value;
+    }
 
-    try {
-        const result = await fetchNextBatch();
+    canLoadMore() {
+        return !this.isLoading && !this.allLoaded;
+    }
+}
 
-        if (result.data.length === 0) {
-            model.allLoaded = true;
-            view.showEnd();
+class PostsView {
+    constructor() {
+        this.listEl = document.getElementById('postList');
+        this.loaderEl = document.getElementById('loader');
+        this.errorEl = document.getElementById('errorMessage');
+        this.endEl = document.getElementById('endMessage');
+        this.emptyEl = document.getElementById('emptyMessage');
+    }
+
+    createCard(post) {
+        const card = document.createElement('article');
+        card.className = 'post-card';
+
+        const user = document.createElement('span');
+        user.className = 'post-user';
+        user.textContent = 'Автор #' + post.userId;
+
+        const title = document.createElement('h2');
+        title.className = 'post-title';
+        title.textContent = post.title;
+
+        const text = document.createElement('p');
+        text.className = 'post-body';
+        text.textContent = post.body;
+
+        card.appendChild(user);
+        card.appendChild(title);
+        card.appendChild(text);
+        return card;
+    }
+
+    renderPosts(posts) {
+        this.listEl.innerHTML = '';
+        posts.forEach((post) => {
+            this.listEl.appendChild(this.createCard(post));
+        });
+    }
+
+    setVisibility(el, on) {
+        if (on) {
+            el.classList.add('visible');
         } else {
-            result.data.forEach((post) => {
-                model.posts.push(post);
-            });
-            model.currentPage = result.page;
-            refreshList();
+            el.classList.remove('visible');
         }
-    } catch (error) {
-        view.showError();
-    } finally {
-        model.isLoading = false;
-        view.hideLoader();
     }
 
-    setTimeout(() => {
-        if (needMore()) {
-            loadMore();
+    showLoader() {
+        this.setVisibility(this.loaderEl, true);
+    }
+
+    hideLoader() {
+        this.setVisibility(this.loaderEl, false);
+    }
+
+    showError() {
+        this.setVisibility(this.errorEl, true);
+    }
+
+    hideError() {
+        this.setVisibility(this.errorEl, false);
+    }
+
+    showEnd() {
+        this.setVisibility(this.endEl, true);
+    }
+
+    showEmpty(on) {
+        this.setVisibility(this.emptyEl, on);
+    }
+}
+
+class AppController {
+    constructor(model, view) {
+        this.model = model;
+        this.view = view;
+        this.debounceTimer = null;
+        this.searchInput = document.getElementById('searchInput');
+        this.retryBtn = document.getElementById('retryBtn');
+
+        this.searchInput.addEventListener('input', () => this.handleSearch());
+        this.retryBtn.addEventListener('click', () => {
+            this.view.hideError();
+            this.loadMore();
+        });
+        window.addEventListener('scroll', () => this.handleScroll());
+    }
+
+    async fetchNextBatch() {
+        const nextPage = this.model.currentPage + 1;
+        const url = 'https://jsonplaceholder.typicode.com/posts?_page=' + nextPage + '&_limit=10';
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error('Сервер вернул статус ' + response.status);
         }
-    }, 100);
-};
-
-const getDebounceDelay = () => {
-    if (searchInput.value.length <= SHORT_QUERY_LENGTH) {
-        return SHORT_QUERY_DELAY;
+        return response.json();
     }
-    return DEBOUNCE_DELAY;
-};
 
-const handleScroll = () => {
-    if (needMore()) {
-        loadMore();
+    refreshList() {
+        const visible = this.model.getVisiblePosts();
+        this.view.renderPosts(visible);
+        this.view.showEmpty(visible.length === 0 && this.model.posts.length > 0);
     }
-};
 
-const handleSearch = () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-        model.searchQuery = searchInput.value;
-        refreshList();
-    }, getDebounceDelay());
-};
+    needMore() {
+        if (!this.model.canLoadMore()) return false;
+        const remaining = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+        return remaining <= 200;
+    }
 
-window.addEventListener('scroll', handleScroll);
-searchInput.addEventListener('input', handleSearch);
-retryBtn.addEventListener('click', () => {
-    view.hideError();
-    loadMore();
-});
+    async loadMore() {
+        if (!this.model.canLoadMore()) return;
 
-loadMore();
+        this.model.startLoading();
+        this.view.hideError();
+        this.view.showLoader();
+
+        let loadedOk = false;
+        try {
+            const data = await this.fetchNextBatch();
+            if (data.length === 0) {
+                this.model.markAllLoaded();
+                this.view.showEnd();
+            } else {
+                this.model.appendPosts(data);
+                this.model.advancePage();
+                this.refreshList();
+                loadedOk = true;
+            }
+        } catch (error) {
+            this.view.showError();
+        } finally {
+            this.model.finishLoading();
+            this.view.hideLoader();
+        }
+
+        if (loadedOk) {
+            setTimeout(() => {
+                if (this.needMore()) {
+                    this.loadMore();
+                }
+            }, 100);
+        }
+    }
+
+    handleScroll() {
+        if (this.needMore()) {
+            this.loadMore();
+        }
+    }
+
+    getDebounceDelay() {
+        if (this.searchInput.value.length <= 5) {
+            return 2000;
+        }
+        return 300;
+    }
+
+    handleSearch() {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            this.model.setSearchQuery(this.searchInput.value);
+            this.refreshList();
+        }, this.getDebounceDelay());
+    }
+
+    start() {
+        this.loadMore();
+    }
+}
+
+const model = new PostsModel();
+const view = new PostsView();
+const controller = new AppController(model, view);
+controller.start();
