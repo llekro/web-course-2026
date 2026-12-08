@@ -1,14 +1,14 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function validate(amount, categoryId, date) {
-    if (!Number.isFinite(amount) || amount <= 0) return 'amount должен быть числом больше 0';
-    if (!Number.isInteger(categoryId)) return 'category_id должен быть целым числом';
-    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) return 'Категория не найдена';
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'date должна быть в формате YYYY-MM-DD';
+    if (!Number.isFinite(amount) || amount <= 0) return 'amount ?????? ???? ?????? ?????? 0';
+    if (!Number.isInteger(categoryId)) return 'category_id ?????? ???? ????? ??????';
+    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) return '????????? ?? ???????';
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'date ?????? ???? ? ??????? YYYY-MM-DD';
     return null;
 }
 
@@ -28,10 +28,10 @@ export async function GET(request) {
         const from = searchParams.get('from');
         const to = searchParams.get('to');
         if (type && !['income', 'expense'].includes(type)) {
-            return NextResponse.json({ error: 'type должен быть income или expense' }, { status: 400 });
+            return NextResponse.json({ error: 'type ?????? ???? income ??? expense' }, { status: 400 });
         }
         if (categoryId && !Number.isInteger(Number(categoryId))) {
-            return NextResponse.json({ error: 'category_id должен быть целым числом' }, { status: 400 });
+            return NextResponse.json({ error: 'category_id ?????? ???? ????? ??????' }, { status: 400 });
         }
         const conditions = [];
         const params = [];
