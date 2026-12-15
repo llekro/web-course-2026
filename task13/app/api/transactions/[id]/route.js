@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 
 export const runtime = 'nodejs';
@@ -13,10 +13,10 @@ function findJoined(id) {
 }
 
 function validate(amount, categoryId, date) {
-    if (!Number.isFinite(amount) || amount <= 0) return 'amount должен быть числом больше 0';
-    if (!Number.isInteger(categoryId)) return 'category_id должен быть целым числом';
-    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) return 'Категория не найдена';
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'date должна быть в формате YYYY-MM-DD';
+    if (!Number.isFinite(amount) || amount <= 0) return 'amount ?????? ???? ?????? ?????? 0';
+    if (!Number.isInteger(categoryId)) return 'category_id ?????? ???? ????? ??????';
+    if (!db.prepare('SELECT id FROM categories WHERE id = ?').get(categoryId)) return '????????? ?? ???????';
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'date ?????? ???? ? ??????? YYYY-MM-DD';
     return null;
 }
 
@@ -24,7 +24,7 @@ export async function GET(request, context) {
     try {
         const { id } = await context.params;
         const row = findJoined(id);
-        if (!row) return NextResponse.json({ error: 'Операция не найдена' }, { status: 404 });
+        if (!row) return NextResponse.json({ error: '???????? ?? ???????' }, { status: 404 });
         return NextResponse.json(row);
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
@@ -35,7 +35,7 @@ export async function PUT(request, context) {
     try {
         const { id } = await context.params;
         const current = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id);
-        if (!current) return NextResponse.json({ error: 'Операция не найдена' }, { status: 404 });
+        if (!current) return NextResponse.json({ error: '???????? ?? ???????' }, { status: 404 });
         const body = await request.json();
         const amount = body.amount !== undefined ? Number(body.amount) : current.amount;
         const categoryId = body.category_id !== undefined ? Number(body.category_id) : current.category_id;
@@ -56,7 +56,7 @@ export async function DELETE(request, context) {
     try {
         const { id } = await context.params;
         const info = db.prepare('DELETE FROM transactions WHERE id = ?').run(id);
-        if (info.changes === 0) return NextResponse.json({ error: 'Операция не найдена' }, { status: 404 });
+        if (info.changes === 0) return NextResponse.json({ error: '???????? ?? ???????' }, { status: 404 });
         return NextResponse.json({ deleted: Number(id) });
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
