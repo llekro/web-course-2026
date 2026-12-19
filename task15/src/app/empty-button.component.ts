@@ -1,10 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Component } from '@angular/core';
+
 @Component({
     selector: 'app-empty-button',
     standalone: true,
     template: `
         <button type="button" class="empty-btn">
-        <button>
+           
+        </button>
     `
 })
-export class TodoItemComponent EmptyBottonCompoment {}
+export class EmptyButtonComponent {}

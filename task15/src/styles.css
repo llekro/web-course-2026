@@ -147,3 +147,18 @@ h1 {
     margin: 0 auto;
     border-radius: 12px;
 }
+.empty-btn {
+    display: block;
+    margin: 0 auto;
+    padding: 10px 20px;
+    background: #95a5a6;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.empty-btn:hover {
+    background: #7f8c8d;
+}

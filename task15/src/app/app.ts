@@ -3,8 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TodoService, Task } from './todo.service';
 import { TodoItemComponent } from './todo-item.component';
+import { EmptyButtonComponent } from './empty-button.component';
+
 
 type FilterId = 'all' | 'active' | 'done';
+
+@Component({
+    selector: 'app-root',
+    standalone: true,
+    imports: [CommonModule, FormsModule, TodoItemComponent, EmptyButtonComponent],
+    templateUrl: './app.html'
+}) 
 
 @Component({
     selector: 'app-root',
