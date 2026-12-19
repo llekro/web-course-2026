@@ -34,3 +34,10 @@
         ></app-todo-item>
     </ul>
 </main>
+<main class="page">
+    <img src="/hero.png" alt="Чек-лист с карандашом" class="hero-img" />
+    <h1>Список задач</h1>
+
+    <app-empty-button></app-empty-button>
+
+    <form class="todo-form" (ngSubmit)="addTask()">
